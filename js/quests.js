@@ -173,7 +173,7 @@ class KarhutlaQuest extends QuestBase {
   }
 }
 
-/* ---------- 2. Kopdes: klik-drag barang ke rak yang benar (AABB drop zone) ---------- */
+/* ---------- 2. Koperasi: klik-drag barang ke rak yang benar (AABB drop zone) ---------- */
 const KOPDES_ITEMS = {
   sembako: [['beras', 'Beras'], ['minyak', 'Minyak Goreng'], ['telur', 'Telur'], ['gula', 'Gula Pasir']],
   rumah:   [['lpg', 'LPG 3 kg'], ['sabun', 'Sabun'], ['deterjen', 'Deterjen'], ['korek', 'Korek Api']]
@@ -183,7 +183,7 @@ class KopdesQuest extends QuestBase {
   constructor(rng) {
     super(rng);
     this.id = 'kopdes';
-    this.title = 'BANTU TATA KOPERASI DESA';
+    this.title = 'BANTU TATA KOPERASI';
     this.color = '#4ade80';
     this.instruction = 'Seret (klik-tahan-geser) tiap barang ke rak yang sesuai. Maksimal 2 kesalahan.';
     this.timeLimit = 15;
@@ -260,7 +260,7 @@ class KopdesQuest extends QuestBase {
       it.shake = Math.max(0, it.shake - dt);
     }
     if (this.mistakes >= 3) this.finish(false, 'Terlalu banyak salah rak!');
-    else if (this.placedCount === this.items.length) this.finish(true, 'Kopdes rapi, warga senang!');
+    else if (this.placedCount === this.items.length) this.finish(true, 'Koperasi rapi, warga senang!');
   }
 
   render(ctx) {
@@ -269,7 +269,7 @@ class KopdesQuest extends QuestBase {
     ctx.fillStyle = '#8b5a2b';
     for (let y = 0; y < H; y += 28) ctx.fillRect(0, y, W, 2);           // papan kayu
     drawPanel(ctx, 250, 84, 460, 40, { fill: '#b91c1c', stroke: '#fde68a', radius: 10 });
-    drawText(ctx, 'KOPERASI DESA MERAH PUTIH', W / 2, 105, { align: 'center', size: 20, weight: 900 });
+    drawText(ctx, 'KOPERASI', W / 2, 105, { align: 'center', size: 20, weight: 900 });
     // meja barang
     ctx.fillStyle = '#5b3412'; ctx.fillRect(60, 232, W - 120, 18);
     ctx.fillStyle = '#3f230b'; ctx.fillRect(80, 250, 14, 40); ctx.fillRect(W - 94, 250, 14, 40);
@@ -303,12 +303,12 @@ class KopdesQuest extends QuestBase {
   }
 }
 
-/* ---------- 3. MBG: sortir makanan layak/tidak di ban berjalan (clip + drag) ---------- */
+/* ---------- 3. Makanan Bergizi: sortir makanan layak/tidak di ban berjalan (clip + drag) ---------- */
 class MbgSortQuest extends QuestBase {
   constructor(rng) {
     super(rng);
     this.id = 'mbg';
-    this.title = 'SORTIR MAKAN BERGIZI GRATIS';
+    this.title = 'SORTIR MAKANAN BERGIZI';
     this.color = '#facc15';
     this.instruction = 'Seret nampan dari ban berjalan ke zona yang benar (atau tekan ← layak / → tidak layak). Maks 1 salah.';
     this.timeLimit = 16;

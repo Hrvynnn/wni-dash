@@ -905,7 +905,7 @@ class RunningScene {
           o.dead = true;
           audio.play('good');
           this.particles.burst(o.x + o.width / 2, o.y + o.height / 2, 16, '#38bdf8', Math.random);
-          this.particles.float(this.player.x, this.player.y - 70, 'DITANGKIS MBG!', '#7dd3fc');
+          this.particles.float(this.player.x, this.player.y - 70, 'DITANGKIS!', '#7dd3fc');
         } else if (this.player.hit()) {
           audio.play('hit');
           this.shakeTimer = 0.28;
@@ -939,7 +939,7 @@ class RunningScene {
         this.player.shield = 4.5;
         audio.play('power');
         this.particles.burst(pw.x, pw.y, 18, '#4ade80', Math.random, { speed: 180, life: 0.6 });
-        this.particles.float(pw.x, pw.y - 18, 'MBG: +NYAWA & KEBAL!', '#86efac');
+        this.particles.float(pw.x, pw.y - 18, '+NYAWA & KEBAL!', '#86efac');
       }
     }
 
