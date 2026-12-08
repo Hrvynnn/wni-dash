@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WNI Dash — Game Runner 2D</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="stage">
+    <canvas id="gameCanvas" width="960" height="540" tabindex="0"
+            aria-label="Area permainan WNI Dash. Spasi atau panah atas untuk melompat, panah bawah untuk menunduk, F1 untuk debug."></canvas>
+    <p class="hint">Spasi/↑: lompat · ↓: menunduk · P/Esc: jeda · M: mute · F1: debug overlay · tambahkan <code>?test=1</code> pada URL untuk mode pengujian</p>
+  </main>
+
+  <!-- Urutan pemuatan modul (pola Kode 10.21): data & geometri dulu, lalu sistem, entitas, scene, loop, dan terakhir pengujian. -->
+  <script src="js/config.js"></script>
+  <script src="js/collision.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/graphics.js"></script>
+  <script src="js/background.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/shop-gacha.js"></script>
+  <script src="js/quests.js"></script>
+  <script src="js/scenes.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/tests.js"></script>
+</body>
+</html>

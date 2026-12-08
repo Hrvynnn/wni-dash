@@ -1,0 +1,11 @@
+# Berkas referensi desain & revisi
+Referensi_*
+referensi_*
+
+# Berkas sistem & editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~
