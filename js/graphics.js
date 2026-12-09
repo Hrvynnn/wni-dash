@@ -1687,14 +1687,33 @@ function drawFlatMenuButton(ctx, btn) {
   const align = btn.align || 'left';
   const padX = btn.padX ?? 14;
   const tx = align === 'center' ? w / 2 : padX;
-  drawText(ctx, btn.label, tx, h / 2 + (btn.textOffsetY ?? 1), {
-    align,
-    size: btn.size ?? 40,
-    weight: btn.weight ?? 800,
-    color: btn.textColor || REV1_THEME.LIGHT,
-    font: REV1_THEME.FONT,
-    maxWidth: w - padX * 1.6
-  });
+  if (btn.sub) {
+    drawText(ctx, btn.label, tx, h / 2 - 9 + (btn.textOffsetY ?? 0), {
+      align,
+      size: btn.size ?? 20,
+      weight: btn.weight ?? 800,
+      color: btn.textColor || REV1_THEME.LIGHT,
+      font: REV1_THEME.FONT,
+      maxWidth: w - padX * 1.6
+    });
+    drawText(ctx, btn.sub, tx, h / 2 + 13 + (btn.textOffsetY ?? 0), {
+      align,
+      size: btn.subSize ?? 11.5,
+      weight: btn.subWeight ?? 700,
+      color: btn.subColor || 'rgba(251, 250, 250, 0.86)',
+      font: REV1_THEME.FONT,
+      maxWidth: w - padX * 1.4
+    });
+  } else {
+    drawText(ctx, btn.label, tx, h / 2 + (btn.textOffsetY ?? 1), {
+      align,
+      size: btn.size ?? 40,
+      weight: btn.weight ?? 800,
+      color: btn.textColor || REV1_THEME.LIGHT,
+      font: REV1_THEME.FONT,
+      maxWidth: w - padX * 1.6
+    });
+  }
   ctx.restore();
 }
 

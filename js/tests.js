@@ -224,6 +224,25 @@ function registerGameplayTests(test) {
     assertEqual(g.sceneName, 'gameover', 'berpindah ke scene gameover');
     assertEqual(g.storage.data.highScore, 80, 'high score tercatat 80 m');
 
+    // Pastikan ketiga tombol Game Over berada di dalam batas panel kartu & save/restore seimbang
+    const go = g.scenes.gameover;
+    const card = go.cardRect;
+    for (const btn of [go.retryBtn, go.gachaBtn, go.menuBtn]) {
+      assertTrue(
+        btn.x >= card.x && btn.x + btn.width <= card.x + card.width &&
+        btn.y >= card.y && btn.y + btn.height <= card.y + card.height,
+        `tombol ${btn.label} berada rapi di dalam kartu Game Over`
+      );
+    }
+    assertTrue(go.retryBtn.x + go.retryBtn.width < go.gachaBtn.x, 'retryBtn tidak menumpuk gachaBtn');
+    assertTrue(go.gachaBtn.x + go.gachaBtn.width < go.menuBtn.x, 'gachaBtn tidak menumpuk menuBtn');
+    const goCalls = recordCanvasCalls(g.ctx, () => g.render(g.ctx));
+    assertEqual(
+      goCalls.filter(c => c.name === 'save').length,
+      goCalls.filter(c => c.name === 'restore').length,
+      'save/restore seimbang pada GameOverScene'
+    );
+
     // US11: tekan Spasi pada Game Over langsung memulai permainan baru
     g.input.keyDown('Space');
     g.update(0.016);
@@ -231,6 +250,27 @@ function registerGameplayTests(test) {
     assertEqual(g.sceneName, 'running', 'langsung kembali berlari');
     assertEqual(g.scenes.running.distance, 0, 'jarak direset ke 0');
     assertEqual(g.scenes.running.player.lives, 3, 'nyawa pulih ke 3');
+
+    // Uji menu Pause: tombol berada di dalam kartu jeda & save/restore seimbang saat render
+    g.scenes.running.paused = true;
+    const pc = g.scenes.running.pauseCardRect;
+    for (const btn of [g.scenes.running.resumeBtn, g.scenes.running.quitBtn]) {
+      assertTrue(
+        btn.x >= pc.x && btn.x + btn.width <= pc.x + pc.width &&
+        btn.y >= pc.y && btn.y + btn.height <= pc.y + pc.height,
+        `tombol ${btn.label} berada rapi di dalam kartu Pause`
+      );
+    }
+    assertTrue(
+      g.scenes.running.resumeBtn.y + g.scenes.running.resumeBtn.height < g.scenes.running.quitBtn.y,
+      'resumeBtn tidak menumpuk quitBtn'
+    );
+    const pauseCalls = recordCanvasCalls(g.ctx, () => g.render(g.ctx));
+    assertEqual(
+      pauseCalls.filter(c => c.name === 'save').length,
+      pauseCalls.filter(c => c.name === 'restore').length,
+      'save/restore seimbang saat menu Pause ditampilkan'
+    );
   });
 
   test('I07 US6 & US7: Mencapai 150 m memicu Quest, sukses memberi Kupon Gacha & kembali lari', () => {

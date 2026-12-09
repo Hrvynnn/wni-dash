@@ -740,10 +740,15 @@ class RunningScene {
     // Zona sentuh tak terlihat (tanpa kotak visual agar layar bersih sesuai PDF Revisi 4)
     this.touchJumpRect = { x: CONFIG.W / 2, y: CONFIG.H - 160, width: CONFIG.W / 2, height: 160 };
     this.touchCrouchRect = { x: 64, y: CONFIG.H - 140, width: CONFIG.W / 2 - 64, height: 140 };
-    // Tombol Pause kecil transparan di sudut kiri bawah
+    // Tombol Pause kecil transparan di sudut kiri bawah & kartu menu jeda bertema REV1_THEME
     this.pauseBtn = makeButton(16, CONFIG.H - 50, 34, 34, 'II', '#0f172a', { size: 13 });
-    this.resumeBtn = makeButton(CONFIG.W / 2 - 140, 250, 280, 54, 'LANJUTKAN (P)', '#16a34a', { size: 18 });
-    this.quitBtn = makeButton(CONFIG.W / 2 - 140, 320, 280, 50, 'KE MENU UTAMA', '#dc2626', { size: 16 });
+    this.pauseCardRect = Object.freeze({ x: CONFIG.W / 2 - 210, y: 127, width: 420, height: 286 });
+    this.resumeBtn = makeButton(CONFIG.W / 2 - 178, 247, 356, 60, 'LANJUTKAN', REV1_THEME.PRIMARY, {
+      sub: 'Tekan P / Spasi', size: 20, subSize: 11.5, align: 'center', padX: 14
+    });
+    this.quitBtn = makeButton(CONFIG.W / 2 - 178, 323, 356, 56, 'KE MENU UTAMA', REV1_THEME.DARK_BG, {
+      size: 18, align: 'center', padX: 14
+    });
     this.reset();
   }
 
@@ -1006,13 +1011,40 @@ class RunningScene {
     drawRev4GameplayHud(ctx, this);
 
     if (this.paused) {
+      const { x: px, y: py, width: pw, height: ph } = this.pauseCardRect;
       ctx.save();
-      ctx.fillStyle = 'rgba(2,6,23,0.72)';
+      ctx.fillStyle = 'rgba(22, 24, 33, 0.76)';
       ctx.fillRect(0, 0, CONFIG.W, CONFIG.H);
-      drawPanel(ctx, CONFIG.W / 2 - 190, 160, 380, 240, { fill: 'rgba(15,23,42,0.96)' });
-      drawText(ctx, 'PERMAINAN DIJEDA', CONFIG.W / 2, 206, { align: 'center', size: 24, weight: 900, color: '#fde047' });
-      drawButton(ctx, this.resumeBtn, this.time);
-      drawButton(ctx, this.quitBtn, this.time);
+
+      // Kartu utama putih datar (#FBFAFA) dengan bayangan lembut khas tema WNI Dash
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
+      ctx.shadowBlur = 26;
+      ctx.shadowOffsetY = 8;
+      ctx.fillStyle = REV1_THEME.LIGHT;
+      ctx.fillRect(px, py, pw, ph);
+      ctx.restore();
+
+      // Blok header merah (#ED5757)
+      ctx.fillStyle = REV1_THEME.PRIMARY;
+      ctx.fillRect(px, py, pw, 64);
+      drawText(ctx, 'PERMAINAN DIJEDA', CONFIG.W / 2, py + 33, {
+        align: 'center', size: 26, weight: 800, color: REV1_THEME.LIGHT, font: REV1_THEME.FONT
+      });
+
+      // Pita info progres sesi lari di bawah header
+      const stripY = py + 64;
+      const stripH = 34;
+      ctx.fillStyle = '#F1F5F9';
+      ctx.fillRect(px, stripY, pw, stripH);
+      ctx.fillStyle = '#E2E8F0';
+      ctx.fillRect(px, stripY + stripH - 1, pw, 1);
+      drawText(ctx, `Jarak: ${Math.floor(this.distance)} m  ·  ${this.bg.currentRegion.name}`, CONFIG.W / 2, stripY + stripH / 2 + 0.5, {
+        align: 'center', size: 12.5, weight: 700, color: '#475569', font: REV1_THEME.FONT, maxWidth: pw - 36
+      });
+
+      drawFlatMenuButton(ctx, this.resumeBtn);
+      drawFlatMenuButton(ctx, this.quitBtn);
       ctx.restore();
     }
   }
@@ -1169,9 +1201,16 @@ class GameOverScene {
     this.game = game;
     this.time = 0;
     this.summary = { distance: 0, coinsRp: 0, questRp: 0, distBonusRp: 0, tickets: 0, questsWon: 0, isNewRecord: false };
-    this.retryBtn = makeButton(210, 424, 260, 58, 'MAIN LAGI', '#16a34a', { sub: 'Tekan SPASI (US11)', size: 20 });
-    this.gachaBtn = makeButton(490, 424, 180, 58, 'KE GACHA', '#9333ea', { size: 16 });
-    this.menuBtn = makeButton(690, 424, 150, 58, 'MENU', '#334155', { sub: 'Esc', size: 16 });
+    this.cardRect = Object.freeze({ x: 180, y: 34, width: 600, height: 472 });
+    this.retryBtn = makeButton(208, 412, 216, 66, 'MAIN LAGI', REV1_THEME.PRIMARY, {
+      sub: 'Tekan Spasi', size: 20, subSize: 12, align: 'center', padX: 12
+    });
+    this.gachaBtn = makeButton(438, 412, 172, 66, 'KE GACHA', REV1_THEME.RARITY.Epic, {
+      sub: '0 Kupon', size: 18, subSize: 12, align: 'center', padX: 10
+    });
+    this.menuBtn = makeButton(624, 412, 128, 66, 'MENU', REV1_THEME.DARK_BG, {
+      sub: 'Esc', size: 18, subSize: 12, align: 'center', padX: 10
+    });
   }
 
   setSummary(s) { this.summary = s; }
@@ -1203,42 +1242,96 @@ class GameOverScene {
   render(ctx) {
     const { storage } = this.game;
     const s = this.summary;
-    // Tampilkan latar dunia terakhir di belakang panel gelap
+    const { x: cx, y: cy, width: cw, height: ch } = this.cardRect;
+    const innerLeft = cx + 28;
+    const innerRight = cx + cw - 28;
+    const innerW = cw - 56;
+
+    // Latar dunia terakhir diredupkan sesuai palet gelap REV1_THEME
     this.game.scenes.running.renderWorld(ctx);
-    ctx.fillStyle = 'rgba(2,6,23,0.82)';
+    ctx.save();
+    ctx.fillStyle = 'rgba(22, 24, 33, 0.78)';
     ctx.fillRect(0, 0, CONFIG.W, CONFIG.H);
 
-    drawPanel(ctx, 180, 48, 600, 452, { fill: 'rgba(15,23,42,0.96)', stroke: 'rgba(248,113,113,0.45)', lineWidth: 2 });
-    drawText(ctx, 'GAME OVER', CONFIG.W / 2, 96, { align: 'center', size: 40, weight: 900, color: '#ef4444', stroke: '#450a0a', strokeWidth: 6 });
+    // Kartu utama putih datar (#FBFAFA) dengan bayangan lembut khas tema WNI Dash
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
+    ctx.shadowBlur = 26;
+    ctx.shadowOffsetY = 8;
+    ctx.fillStyle = REV1_THEME.LIGHT;
+    ctx.fillRect(cx, cy, cw, ch);
+    ctx.restore();
 
+    // Blok header merah (#ED5757)
+    ctx.fillStyle = REV1_THEME.PRIMARY;
+    ctx.fillRect(cx, cy, cw, 70);
+    drawText(ctx, 'GAME OVER', CONFIG.W / 2, cy + 36, {
+      align: 'center', size: 38, weight: 800, color: REV1_THEME.LIGHT, font: REV1_THEME.FONT
+    });
+
+    // Pita status rekor jarak di bawah header
+    const stripY = cy + 70;
+    const stripH = 36;
     if (s.isNewRecord) {
-      drawPanel(ctx, CONFIG.W / 2 - 110, 124, 220, 26, { fill: '#ca8a04', stroke: '#fef08a', radius: 8, shadow: false });
-      drawText(ctx, '★ REKOR JARAK BARU! ★', CONFIG.W / 2, 137, { align: 'center', size: 12, weight: 900 });
+      ctx.fillStyle = '#FEF3C7';
+      ctx.fillRect(cx, stripY, cw, stripH);
+      ctx.fillStyle = '#F59E0B';
+      ctx.fillRect(cx, stripY + stripH - 1.5, cw, 1.5);
+      drawText(ctx, '★ REKOR JARAK BARU! ★', CONFIG.W / 2, stripY + stripH / 2 + 0.5, {
+        align: 'center', size: 13.5, weight: 800, color: '#B45309', font: REV1_THEME.FONT
+      });
     } else {
-      drawText(ctx, `Rekor Terbaik: ${storage.data.highScore} m`, CONFIG.W / 2, 136, { align: 'center', size: 14, weight: 700, color: '#94a3b8' });
+      ctx.fillStyle = '#F1F5F9';
+      ctx.fillRect(cx, stripY, cw, stripH);
+      ctx.fillStyle = '#E2E8F0';
+      ctx.fillRect(cx, stripY + stripH - 1, cw, 1);
+      drawText(ctx, `Rekor Terbaik: ${storage.data.highScore} m`, CONFIG.W / 2, stripY + stripH / 2 + 0.5, {
+        align: 'center', size: 13.5, weight: 700, color: '#475569', font: REV1_THEME.FONT
+      });
     }
 
+    // Rincian hasil lari
     const rows = [
-      ['Jarak Tempuh', `${s.distance} m`, '#fde047'],
-      ['Koin Rp Dikumpulkan', `+${formatRp(s.coinsRp)}`, '#4ade80'],
-      ['Bonus Jarak Tempuh', `+${formatRp(s.distBonusRp)}`, '#86efac'],
-      ['Hadiah Quest Selesai', `${s.questsWon} Misi (+${formatRp(s.questRp)})`, '#38bdf8'],
-      ['Kupon Gacha Diraih', `+${s.tickets} Kupon`, '#f5d0fe'],
-      ['Total Saldo Rp Sekarang', formatRp(storage.rp), '#fde047']
+      ['Jarak Tempuh', `${s.distance} m`, REV1_THEME.PRIMARY],
+      ['Koin Rp Dikumpulkan', `+${formatRp(s.coinsRp)}`, '#2E8B57'],
+      ['Bonus Jarak Tempuh', `+${formatRp(s.distBonusRp)}`, '#2E8B57'],
+      ['Hadiah Quest Selesai', `${s.questsWon} Misi (+${formatRp(s.questRp)})`, '#2B6CB0'],
+      ['Kupon Gacha Diraih', `+${s.tickets} Kupon`, '#9333EA']
     ];
 
     rows.forEach(([label, val, col], idx) => {
-      const y = 178 + idx * 38;
+      const y = 166 + idx * 38;
       if (idx < rows.length - 1) {
-        ctx.fillStyle = 'rgba(148,163,184,0.12)';
-        ctx.fillRect(224, y + 16, 512, 1);
+        ctx.fillStyle = '#E2E8F0';
+        ctx.fillRect(innerLeft, y + 19, innerW, 1);
       }
-      drawText(ctx, label, 228, y, { size: 15, weight: 600, color: '#cbd5e1' });
-      drawText(ctx, val, 732, y, { align: 'right', size: 16, weight: 900, color: col });
+      drawText(ctx, label, innerLeft, y, {
+        size: 14.5, weight: 700, color: '#334155', font: REV1_THEME.FONT
+      });
+      drawText(ctx, val, innerRight, y, {
+        align: 'right', size: 15.5, weight: 800, color: col, font: REV1_THEME.FONT
+      });
     });
 
-    drawButton(ctx, this.retryBtn, this.time);
-    drawButton(ctx, this.gachaBtn, this.time);
-    drawButton(ctx, this.menuBtn, this.time);
+    // Kotak highlight Total Saldo Rp bergaya dompet gelap REV1_THEME
+    const walletY = 346;
+    const walletH = 44;
+    ctx.fillStyle = REV1_THEME.DARK_BG;
+    ctx.fillRect(innerLeft, walletY, innerW, walletH);
+    ctx.fillStyle = REV1_THEME.PRIMARY;
+    ctx.fillRect(innerLeft, walletY, 5, walletH);
+    drawFlatRpCoin(ctx, innerLeft + 24, walletY + walletH / 2, 11.5);
+    drawText(ctx, 'Total Saldo Rp Sekarang', innerLeft + 44, walletY + walletH / 2 + 0.5, {
+      size: 14.5, weight: 700, color: REV1_THEME.LIGHT, font: REV1_THEME.FONT
+    });
+    drawText(ctx, formatRp(storage.rp), innerRight - 16, walletY + walletH / 2 + 0.5, {
+      align: 'right', size: 17, weight: 800, color: REV1_THEME.COIN_GOLD, font: REV1_THEME.FONT, maxWidth: 220
+    });
+
+    // Tombol aksi datar sesuai tema Revisi 1–4
+    drawFlatMenuButton(ctx, this.retryBtn);
+    drawFlatMenuButton(ctx, this.gachaBtn);
+    drawFlatMenuButton(ctx, this.menuBtn);
+    ctx.restore();
   }
 }
