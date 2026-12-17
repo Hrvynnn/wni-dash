@@ -74,6 +74,140 @@ function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, opt = {}) {
   return lines.length;
 }
 
+/* Tata letak teks multi-baris kaya gaya (italic & tautan inline) secara murni tanpa efek samping. */
+function layoutRichWrappedText(ctx, runs, x, y, maxWidth, lineHeight, opt = {}) {
+  const baseSize = opt.size ?? 15;
+  const baseWeight = opt.weight ?? 500;
+  const baseColor = opt.color ?? '#f8fafc';
+  const baseFont = opt.font ?? FONT;
+  const fontFor = p => `${p.italic ? 'italic ' : ''}${p.weight ?? baseWeight} ${baseSize}px ${baseFont}`;
+
+  ctx.save();
+  // Pecah run menjadi unit kata (potongan non-spasi yang berdekatan tetap menyatu, mis. "*parallax*,")
+  const tokens = [];
+  let curWord = null;
+  const flushWord = () => {
+    if (curWord && curWord.pieces.length > 0) tokens.push(curWord);
+    curWord = null;
+  };
+  for (const run of runs) {
+    const parts = String(run.text ?? '').split(/(\s+)/);
+    for (const part of parts) {
+      if (!part) continue;
+      if (/^\s+$/.test(part)) {
+        flushWord();
+        if (tokens.length > 0 && !tokens[tokens.length - 1].isSpace) {
+          ctx.font = fontFor(run);
+          tokens.push({ isSpace: true, text: ' ', width: ctx.measureText(' ').width });
+        }
+      } else {
+        ctx.font = fontFor(run);
+        const w = ctx.measureText(part).width;
+        if (!curWord) curWord = { isSpace: false, pieces: [], width: 0 };
+        curWord.pieces.push({
+          text: part,
+          width: w,
+          italic: !!run.italic,
+          weight: run.weight ?? baseWeight,
+          color: run.color ?? baseColor,
+          underline: !!run.underline,
+          url: run.url || null
+        });
+        curWord.width += w;
+      }
+    }
+  }
+  flushWord();
+  ctx.restore();
+
+  const lines = [];
+  let curLine = [];
+  let curW = 0;
+  let pendingSpace = null;
+
+  for (const tok of tokens) {
+    if (tok.isSpace) {
+      pendingSpace = tok;
+      continue;
+    }
+    const spaceW = curLine.length > 0 && pendingSpace ? pendingSpace.width : 0;
+    if (curLine.length > 0 && curW + spaceW + tok.width > maxWidth) {
+      lines.push(curLine);
+      curLine = [];
+      curW = 0;
+    } else if (curLine.length > 0 && pendingSpace) {
+      curLine.push({ text: ' ', width: pendingSpace.width, isSpace: true });
+      curW += pendingSpace.width;
+    }
+    pendingSpace = null;
+    for (const p of tok.pieces) {
+      curLine.push(p);
+      curW += p.width;
+    }
+  }
+  if (curLine.length > 0) lines.push(curLine);
+
+  const positionedLines = [];
+  const linkRects = [];
+  for (let i = 0; i < lines.length; i++) {
+    const yy = y + i * lineHeight;
+    let xx = x;
+    const row = [];
+    for (const p of lines[i]) {
+      if (!p.isSpace) {
+        const placed = Object.assign({}, p, { x: xx, y: yy });
+        row.push(placed);
+        if (p.url) {
+          linkRects.push({
+            x: xx,
+            y: yy - lineHeight * 0.5,
+            width: p.width,
+            height: lineHeight,
+            url: p.url
+          });
+        }
+      }
+      xx += p.width;
+    }
+    positionedLines.push({ y: yy, pieces: row });
+  }
+
+  return {
+    lines: positionedLines,
+    lineCount: positionedLines.length,
+    endY: y + positionedLines.length * lineHeight,
+    linkRects
+  };
+}
+
+function drawRichWrappedText(ctx, runs, x, y, maxWidth, lineHeight, opt = {}) {
+  const layout = layoutRichWrappedText(ctx, runs, x, y, maxWidth, lineHeight, opt);
+  const baseSize = opt.size ?? 15;
+  const baseWeight = opt.weight ?? 500;
+  const baseFont = opt.font ?? FONT;
+  const hoveredUrl = opt.hoveredUrl || null;
+  const hoverColor = opt.linkHoverColor || '#c81e1e';
+
+  ctx.save();
+  ctx.textAlign = 'left';
+  ctx.textBaseline = opt.baseline ?? 'middle';
+  ctx.globalAlpha *= opt.alpha ?? 1;
+  for (const line of layout.lines) {
+    for (const p of line.pieces) {
+      const isHovered = !!(p.url && hoveredUrl && p.url === hoveredUrl);
+      const color = isHovered ? hoverColor : p.color;
+      ctx.font = `${p.italic ? 'italic ' : ''}${p.weight ?? baseWeight} ${baseSize}px ${baseFont}`;
+      ctx.fillStyle = color;
+      ctx.fillText(p.text, p.x, p.y);
+      if (p.underline || p.url) {
+        ctx.fillRect(p.x, p.y + baseSize * 0.52, p.width, isHovered ? 1.5 : 1);
+      }
+    }
+  }
+  ctx.restore();
+  return layout;
+}
+
 /* Tombol Canvas. btn = {x, y, width, height, label, color, hover, enabled, sub} */
 function makeButton(x, y, width, height, label, color = '#dc2626', extra = {}) {
   return Object.assign({ x, y, width, height, label, color, hover: false, enabled: true, sub: '' }, extra);

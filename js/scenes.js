@@ -87,19 +87,67 @@ class AboutScene {
     this.game = game;
     this.time = 0;
     this.backBtn = makeButton(54, 34, 81, 54, '', REV1_THEME.LIGHT, { id: 'back' });
+    this.repoUrl = 'https://github.com/Hrvynnn/wni-dash';
+    this.repoHover = false;
+    this.aboutRuns = Object.freeze([
+      Object.freeze({ text: 'Tugas Mata Kuliah Grafika Game (IT9103). WNI Dash adalah game ' }),
+      Object.freeze({ text: 'auto-runner', italic: true }),
+      Object.freeze({ text: ' 2D berbasis browser bertema keseharian jalanan Indonesia yang mengajak pemain melewati rintangan khas lokal, mengumpulkan koin Rupiah, serta menuntaskan empat ' }),
+      Object.freeze({ text: 'mini-game quest', italic: true }),
+      Object.freeze({ text: ' interaktif untuk membuka koleksi karakter Gacha Nusantara melalui toko maupun sistem gacha. Dibangun secara modular menggunakan HTML5 Canvas 2D dan Vanilla JavaScript murni tanpa pustaka eksternal, seluruh grafika berlapis ' }),
+      Object.freeze({ text: 'parallax', italic: true }),
+      Object.freeze({ text: ', animasi lima karakter unik, hingga musik latar pentatoniknya dirender secara prosedural. Kode sumber tersedia di ' }),
+      Object.freeze({ text: this.repoUrl, color: REV1_THEME.PRIMARY, weight: 700, underline: true, url: this.repoUrl }),
+      Object.freeze({ text: '.' })
+    ]);
+    this.aboutTextOpt = Object.freeze({
+      size: 12.2,
+      weight: 600,
+      color: '#334155',
+      font: REV1_THEME.FONT,
+      linkHoverColor: '#c81e1e'
+    });
   }
 
   enter() {
+    this.repoHover = false;
     LobbyBackgroundMedia.syncPlayback(true, 0);
+  }
+
+  getAboutLayout(ctx) {
+    return layoutRichWrappedText(ctx, this.aboutRuns, 74, 212, 554, 19.5, this.aboutTextOpt);
   }
 
   update(dt) {
     this.time += dt;
     LobbyBackgroundMedia.syncPlayback(true, this.time);
 
-    const { input, audio } = this.game;
+    const { input, audio, ctx, canvas } = this.game;
     const hit = updateButtons([this.backBtn], input, audio);
+
+    const p = input.pointer;
+    const wasRepoHover = this.repoHover;
+    let overRepo = false;
+    if (ctx && p.inside) {
+      const layout = this.getAboutLayout(ctx);
+      overRepo = layout.linkRects.some(r => pointInRect(p.x, p.y, r));
+    }
+    this.repoHover = overRepo;
+    if (this.repoHover && !wasRepoHover && audio) audio.play('hover');
+    if (canvas && canvas.style) {
+      canvas.style.cursor = (this.backBtn.hover || this.repoHover) ? 'pointer' : '';
+    }
+
+    if (this.repoHover && p.justDown) {
+      audio.play('click');
+      if (typeof window !== 'undefined' && window.open) {
+        window.open(this.repoUrl, '_blank', 'noopener,noreferrer');
+      }
+      return;
+    }
+
     if (hit === this.backBtn || input.wasPressed('Escape')) {
+      if (canvas && canvas.style) canvas.style.cursor = '';
       audio.play('click');
       this.game.changeScene('lobby');
     }
@@ -112,35 +160,36 @@ class AboutScene {
     // Header merah "About This Game" & panel isi putih (#FBFAFA)
     ctx.save();
     ctx.fillStyle = REV1_THEME.PRIMARY;
-    ctx.fillRect(54, 117, 407, 61);
+    ctx.fillRect(54, 102, 407, 56);
     ctx.fillStyle = REV1_THEME.LIGHT;
-    ctx.fillRect(54, 178, 480, 328);
+    ctx.fillRect(54, 158, 594, 358);
     ctx.restore();
 
-    drawText(ctx, 'About This Game', 66, 148, {
-      size: 36, weight: 800, color: REV1_THEME.LIGHT, font: REV1_THEME.FONT, maxWidth: 384
+    drawText(ctx, 'About This Game', 66, 130, {
+      size: 35, weight: 800, color: REV1_THEME.LIGHT, font: REV1_THEME.FONT, maxWidth: 384
     });
 
-    drawText(ctx, 'This Game Built For:', 76, 214, {
-      size: 19, weight: 800, color: REV1_THEME.DARK_TEXT, font: REV1_THEME.FONT
+    drawText(ctx, 'This Game Built For:', 74, 186, {
+      size: 18, weight: 800, color: REV1_THEME.DARK_TEXT, font: REV1_THEME.FONT
     });
-    drawWrappedText(
+    const layout = drawRichWrappedText(
       ctx,
-      'Tugas Mata Kuliah Grafika Game (IT9103). WNI Dash memadukan konsep auto-runner 2D cepat (Wowok Dash) dengan tema keseharian jalanan Indonesia (WNI Simulator), rintangan khas lokal, mini-game Quest tiap 150m, serta koleksi karakter Gacha Nusantara.',
-      76, 244, 434, 22,
-      { size: 13.5, weight: 600, color: '#334155', font: REV1_THEME.FONT }
+      this.aboutRuns,
+      74, 212, 554, 19.5,
+      Object.assign({}, this.aboutTextOpt, { hoveredUrl: this.repoHover ? this.repoUrl : null })
     );
 
-    drawText(ctx, 'Developed By:', 76, 378, {
-      size: 19, weight: 800, color: REV1_THEME.DARK_TEXT, font: REV1_THEME.FONT
+    const devY = Math.min(416, Math.max(392, layout.endY + 18));
+    drawText(ctx, 'Developed By:', 74, devY, {
+      size: 18, weight: 800, color: REV1_THEME.DARK_TEXT, font: REV1_THEME.FONT
     });
-    drawText(ctx, '• Hervian     • Putra     • Willy', 76, 408, {
+    drawText(ctx, '• Hervian     • Putra     • Willy', 74, devY + 28, {
       size: 15, weight: 700, color: '#1e293b', font: REV1_THEME.FONT
     });
-    drawText(ctx, '• Yosiabes   • Felix', 76, 434, {
+    drawText(ctx, '• Yosiabes   • Felix', 74, devY + 52, {
       size: 15, weight: 700, color: '#1e293b', font: REV1_THEME.FONT
     });
-    drawText(ctx, 'HTML5 Canvas 2D · Vanilla JavaScript', 76, 474, {
+    drawText(ctx, 'HTML5 Canvas 2D · Vanilla JavaScript', 74, devY + 84, {
       size: 12, weight: 700, color: REV1_THEME.PRIMARY, font: REV1_THEME.FONT
     });
 
