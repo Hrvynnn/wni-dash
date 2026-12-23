@@ -65,7 +65,10 @@ class LobbyScene {
     if (hit) {
       audio.play('click');
       if (hit.id === 'play') this.game.changeScene('menu');
-      else if (hit.id === 'about') this.game.changeScene('about');
+      else if (hit.id === 'about') {
+        this.game.scenes.about.returnScene = 'lobby';
+        this.game.changeScene('about');
+      }
       return;
     }
     if (input.anyPressed('Space', 'Enter')) {
@@ -87,6 +90,7 @@ class AboutScene {
     this.game = game;
     this.time = 0;
     this.backBtn = makeButton(54, 34, 81, 54, '', REV1_THEME.LIGHT, { id: 'back' });
+    this.returnScene = 'lobby';
     this.repoUrl = 'https://github.com/Hrvynnn/wni-dash';
     this.repoHover = false;
     this.aboutRuns = Object.freeze([
@@ -149,7 +153,7 @@ class AboutScene {
     if (hit === this.backBtn || input.wasPressed('Escape')) {
       if (canvas && canvas.style) canvas.style.cursor = '';
       audio.play('click');
-      this.game.changeScene('lobby');
+      this.game.changeScene(this.returnScene || 'lobby');
     }
   }
 
@@ -202,7 +206,12 @@ class MenuScene {
   constructor(game) {
     this.game = game;
     this.time = 0;
-    this.gearRect = Object.freeze({ x: 867, y: 24, width: 72, height: 56 });
+    this.settingsOpen = false;
+    this.draggingVolume = false;
+    this.sliderHover = false;
+
+    this.gearBtn = makeButton(867, 24, 72, 56, '', REV1_THEME.PRIMARY, { id: 'settings' });
+    this.gearRect = this.gearBtn;
     this.runBtn = makeButton(72, 65, 191, 89, 'Run', REV1_THEME.PRIMARY, {
       id: 'run', size: 66, weight: 800, padX: 13, align: 'left'
     });
@@ -213,11 +222,57 @@ class MenuScene {
       id: 'characters', size: 46, weight: 800, padX: 11, align: 'left'
     });
     this.gachaBtn = makeButton(73, 346, 416, 140, 'Gacha', REV1_THEME.PRIMARY, { id: 'gacha' });
-    this.buttons = [this.runBtn, this.storeBtn, this.charBtn, this.gachaBtn];
+    this.buttons = [this.gearBtn, this.runBtn, this.storeBtn, this.charBtn, this.gachaBtn];
+
+    // Komponen modal Settings (Audio, Debug, Control, About)
+    const panel = Object.freeze({ x: 200, y: 64, width: 560, height: 412 });
+    const innerX = panel.x + 24;
+    const innerW = panel.width - 48;
+    const audioY = panel.y + 68;
+    const debugY = audioY + 64;
+    const btnY = panel.y + 342;
+    const halfBtnW = (innerW - 20) / 2;
+
+    this.settingsUI = {
+      panel,
+      closeBtn: makeButton(panel.x + panel.width - 45, panel.y + 9, 36, 36, '', REV1_THEME.PRIMARY, { id: 'settings-close' }),
+      audioSliderRect: Object.freeze({ x: innerX + 196, y: audioY + 17, width: 184, height: 20 }),
+      audioToggleBtn: makeButton(innerX + innerW - 102, audioY + 12, 88, 30, '', REV1_THEME.JUMP_BAR, { id: 'settings-audio' }),
+      debugToggleBtn: makeButton(innerX + innerW - 102, debugY + 12, 88, 30, '', REV1_THEME.JUMP_BAR, { id: 'settings-debug' }),
+      aboutBtn: makeButton(innerX, btnY, halfBtnW, 48, 'About', REV1_THEME.PRIMARY, {
+        id: 'settings-about', size: 22, weight: 800, align: 'center', padX: 10
+      }),
+      dismissBtn: makeButton(innerX + halfBtnW + 20, btnY, halfBtnW, 48, 'Close', '#64748B', {
+        id: 'settings-dismiss', size: 22, weight: 800, align: 'center', padX: 10
+      })
+    };
+    this.settingsButtons = [
+      this.gearBtn,
+      this.settingsUI.closeBtn,
+      this.settingsUI.audioToggleBtn,
+      this.settingsUI.debugToggleBtn,
+      this.settingsUI.aboutBtn,
+      this.settingsUI.dismissBtn
+    ];
   }
 
   enter() {
+    this.settingsOpen = false;
+    this.draggingVolume = false;
+    this.sliderHover = false;
     LobbyBackgroundMedia.syncPlayback(true, 0);
+  }
+
+  closeSettings() {
+    this.settingsOpen = false;
+    this.draggingVolume = false;
+    this.sliderHover = false;
+  }
+
+  updateVolumeFromPointer(px) {
+    const sl = this.settingsUI.audioSliderRect;
+    const ratio = clamp((px - sl.x) / sl.width, 0, 1);
+    this.game.setVolume(Math.round(ratio * 20) / 20);
   }
 
   update(dt) {
@@ -225,11 +280,73 @@ class MenuScene {
     LobbyBackgroundMedia.syncPlayback(true, this.time);
 
     const { input, audio } = this.game;
+
+    if (this.settingsOpen) {
+      // Nonaktifkan hover tombol menu di belakang modal
+      for (const b of [this.runBtn, this.storeBtn, this.charBtn, this.gachaBtn]) b.hover = false;
+
+      const p = input.pointer;
+      const sl = this.settingsUI.audioSliderRect;
+      const sliderHitBox = { x: sl.x - 10, y: sl.y - 8, width: sl.width + 20, height: sl.height + 16 };
+      this.sliderHover = p.inside && pointInRect(p.x, p.y, sliderHitBox);
+
+      if (this.sliderHover && p.justDown) {
+        this.draggingVolume = true;
+        this.updateVolumeFromPointer(p.x);
+        return;
+      }
+      if (this.draggingVolume) {
+        if (p.down) {
+          this.updateVolumeFromPointer(p.x);
+          return;
+        }
+        this.draggingVolume = false;
+        audio.play('click');
+        return;
+      }
+
+      const hit = updateButtons(this.settingsButtons, input, audio);
+      if (hit) {
+        if (hit === this.gearBtn || hit === this.settingsUI.closeBtn || hit === this.settingsUI.dismissBtn) {
+          audio.play('click');
+          this.closeSettings();
+        } else if (hit === this.settingsUI.audioToggleBtn) {
+          this.game.toggleMute();
+        } else if (hit === this.settingsUI.debugToggleBtn) {
+          this.game.toggleDebug();
+        } else if (hit === this.settingsUI.aboutBtn) {
+          audio.play('click');
+          this.closeSettings();
+          this.game.scenes.about.returnScene = 'menu';
+          this.game.changeScene('about');
+        }
+        return;
+      }
+
+      // Klik di luar panel modal menutup Settings
+      if (p.justDown && !pointInRect(p.x, p.y, this.settingsUI.panel)) {
+        audio.play('click');
+        this.closeSettings();
+        return;
+      }
+
+      if (input.wasPressed('Escape')) {
+        audio.play('click');
+        this.closeSettings();
+      }
+      return;
+    }
+
     const hit = updateButtons(this.buttons, input, audio);
     if (hit) {
       audio.play('click');
-      if (hit.id === 'run') this.game.startNewRun();
-      else this.game.changeScene(hit.id);
+      if (hit === this.gearBtn) {
+        this.settingsOpen = true;
+      } else if (hit.id === 'run') {
+        this.game.startNewRun();
+      } else {
+        this.game.changeScene(hit.id);
+      }
       return;
     }
     if (input.anyPressed('Space', 'Enter')) {
@@ -245,12 +362,22 @@ class MenuScene {
 
   render(ctx) {
     LobbyBackgroundMedia.render(ctx);
-    drawGearBox(ctx, this.gearRect);
+    drawGearBox(ctx, this.gearBtn, this.settingsOpen);
     drawFlatMenuButton(ctx, this.runBtn);
     drawFlatMenuButton(ctx, this.storeBtn);
     drawFlatMenuButton(ctx, this.charBtn);
     drawGachaBannerButton(ctx, this.gachaBtn, this.time);
     drawWniLogo(ctx, 682, 362, 233, 137);
+
+    if (this.settingsOpen) {
+      drawSettingsModal(ctx, this.settingsUI, {
+        muted: this.game.storage.data.muted,
+        volume: this.game.storage.data.volume,
+        debug: this.game.debug,
+        sliderHover: this.sliderHover,
+        draggingVolume: this.draggingVolume
+      });
+    }
   }
 }
 
@@ -261,7 +388,7 @@ class CharSelectScene {
     this.time = 0;
     this.focusIndex = 0;
     this.backBtn = makeButton(47, 39, 69, 47, '', REV1_THEME.LIGHT, { id: 'back' });
-    this.actionBtn = makeButton(264, 459, 224, 62, 'Used', REV1_THEME.DISABLED_BTN, {
+    this.actionBtn = makeButton(318, 459, 224, 62, 'Used', REV1_THEME.DISABLED_BTN, {
       id: 'action', size: 38, weight: 800, align: 'center', padX: 10
     });
     this.playBtn = makeButton(790, 456, 138, 67, 'Run', REV1_THEME.PRIMARY, {
@@ -385,7 +512,7 @@ class CharSelectScene {
 
     const focused = CHARACTER_CATALOG[this.focusIndex];
     drawText(ctx, focused.name, 71, 490, {
-      size: 32, weight: 800, color: REV1_THEME.LIGHT, font: REV1_THEME.FONT, maxWidth: 184
+      size: 32, weight: 800, color: REV1_THEME.LIGHT, font: REV1_THEME.FONT, maxWidth: 236
     });
     drawFlatMenuButton(ctx, this.actionBtn);
     drawFlatMenuButton(ctx, this.playBtn);

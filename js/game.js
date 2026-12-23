@@ -15,7 +15,7 @@ class Game {
     }
     const storageBackend = options.storageBackend || pickStorageBackend();
     this.storage = new StorageManager(storageBackend);
-    this.audio = new SoundManager(this.storage.data.muted);
+    this.audio = new SoundManager(this.storage.data.muted, this.storage.data.volume);
     this.input = new InputHandler(options.attachInput === false ? null : canvas);
     this.input.onFirstGesture = () => {
       this.audio.unlock();
@@ -57,9 +57,31 @@ class Game {
 
   toggleMute() {
     const next = !this.storage.data.muted;
+    if (!next && this.storage.data.volume <= 0) {
+      this.storage.setVolume(0.5);
+      this.audio.setVolume(0.5);
+    }
     this.storage.setMuted(next);
     this.audio.setMuted(next);
     if (!next) this.audio.play('click');
+  }
+
+  setVolume(v) {
+    const vol = clamp(v, 0, 1);
+    this.storage.setVolume(vol);
+    this.audio.setVolume(vol);
+    if (vol <= 0 && !this.storage.data.muted) {
+      this.storage.setMuted(true);
+      this.audio.setMuted(true);
+    } else if (vol > 0 && this.storage.data.muted) {
+      this.storage.setMuted(false);
+      this.audio.setMuted(false);
+    }
+  }
+
+  toggleDebug() {
+    this.debug = !this.debug;
+    this.audio.play('click');
   }
 
   changeScene(name) {

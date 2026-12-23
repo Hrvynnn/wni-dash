@@ -710,6 +710,70 @@ function registerGameplayTests(test) {
         `save/restore seimbang wilayah #${idx} malam + crossfade`);
     }
   });
+
+  test('I16 Settings Lobby/Menu: Audio, Debug toggle, Control, About & kemurnian render()', () => {
+    const g = createIsolatedGame();
+    const clickRect = rect => {
+      const cx = rect.x + rect.width / 2;
+      const cy = rect.y + rect.height / 2;
+      g.input.pointerDown(cx, cy);
+      g.update(0.016);
+      g.input.pointerUp(cx, cy);
+      g.input.endFrame();
+    };
+
+    g.changeScene('menu');
+    const menu = g.scenes.menu;
+    assertEqual(menu.settingsOpen, false, 'modal Settings awalnya tertutup');
+
+    // Klik tombol gear di kanan atas membuka Settings
+    clickRect(menu.gearBtn);
+    assertEqual(menu.settingsOpen, true, 'klik tombol gear membuka modal Settings');
+
+    // Keseimbangan ctx.save/restore saat modal Settings terbuka
+    const callsOpen = recordCanvasCalls(g.ctx, () => g.render(g.ctx));
+    assertEqual(
+      callsOpen.filter(c => c.name === 'save').length,
+      callsOpen.filter(c => c.name === 'restore').length,
+      'save/restore seimbang saat modal Settings terbuka'
+    );
+
+    // Toggle Audio mematikan & menyalakan mute
+    assertEqual(g.storage.data.muted, false, 'audio awalnya aktif');
+    clickRect(menu.settingsUI.audioToggleBtn);
+    assertEqual(g.storage.data.muted, true, 'toggle Audio membisukan suara');
+    assertEqual(g.audio.muted, true, 'SoundManager sinkron menjadi muted');
+
+    // Klik slider volume di tengah otomatis mengaktifkan audio ke ~50%
+    const sl = menu.settingsUI.audioSliderRect;
+    g.input.pointerDown(sl.x + sl.width * 0.5, sl.y + sl.height / 2);
+    g.update(0.016);
+    g.input.pointerUp(sl.x + sl.width * 0.5, sl.y + sl.height / 2);
+    g.update(0.016);
+    g.input.endFrame();
+    assertEqual(g.storage.data.muted, false, 'geser/klik slider volume mengaktifkan audio kembali');
+    assertNear(g.storage.data.volume, 0.5, 0.06, 'volume tersimpan sesuai posisi slider');
+
+    // Toggle Debug menyalakan dan mematikan visual debug
+    assertEqual(g.debug, false, 'visual debug awalnya mati');
+    clickRect(menu.settingsUI.debugToggleBtn);
+    assertEqual(g.debug, true, 'toggle Debug menyalakan visual debug');
+    clickRect(menu.settingsUI.debugToggleBtn);
+    assertEqual(g.debug, false, 'toggle Debug kedua mematikan visual debug');
+
+    // Klik tombol About dari Settings berpindah ke AboutScene dan Back kembali ke Menu
+    clickRect(menu.settingsUI.aboutBtn);
+    assertEqual(g.sceneName, 'about', 'klik About di Settings membuka AboutScene');
+    assertEqual(menu.settingsOpen, false, 'modal Settings menutup saat masuk About');
+    clickRect(g.scenes.about.backBtn);
+    assertEqual(g.sceneName, 'menu', 'tombol kembali di About kembali ke Menu');
+
+    // Buka lagi lalu tutup lewat tombol Close
+    clickRect(menu.gearBtn);
+    assertEqual(menu.settingsOpen, true, 'Settings terbuka kembali');
+    clickRect(menu.settingsUI.dismissBtn);
+    assertEqual(menu.settingsOpen, false, 'tombol Close menutup Settings');
+  });
 }
 
 function renderTestReportOnCanvas(ctx, summary) {
@@ -732,8 +796,8 @@ function renderTestReportOnCanvas(ctx, summary) {
     44, 60, { size: 12, weight: 600, color: '#cbd5e1' });
 
   const rows = Math.ceil(summary.results.length / 2);
-  const stepY = rows > 11 ? 36 : 39;
-  const boxH = rows > 11 ? 31 : 34;
+  const stepY = rows > 12 ? 33 : (rows > 11 ? 36 : 39);
+  const boxH = rows > 12 ? 28 : (rows > 11 ? 31 : 34);
 
   summary.results.forEach((r, idx) => {
     const col = idx % 2;

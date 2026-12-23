@@ -1679,9 +1679,9 @@ const LobbyBackgroundMedia = {
     this.initialized = true;
 
     if (typeof Image !== 'undefined') {
-      SpriteBank.register('lobby_bg_jpg', 'assets/background_Lobby.jpg');
-      SpriteBank.register('logo_wni', 'assets/Logo.png');
-      SpriteBank.register('banner_damkar', 'assets/Character_Banner/Mas_Damkar_banner.png');
+      SpriteBank.register('lobby_bg_jpg', 'assets/background_lobby.jpg');
+      SpriteBank.register('logo_wni', 'assets/logo.png');
+      SpriteBank.register('banner_damkar', 'assets/character_banner/mas_damkar_banner.png');
       for (const ch of CHARACTER_CATALOG) {
         if (ch.bannerKey && ch.bannerSrc) SpriteBank.register(ch.bannerKey, ch.bannerSrc);
       }
@@ -1711,7 +1711,7 @@ const LobbyBackgroundMedia = {
         /* Elemen 1x1 transparan di belakang kanvas agar dekoder video 60fps tidak di-throttle browser. */
         v.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;z-index:-1;';
         v.addEventListener('error', () => { this.videoFailed = true; });
-        v.src = 'assets/Background_Lobby.mp4';
+        v.src = 'assets/background_lobby.mp4';
         document.body.appendChild(v);
         this.video = v;
       } catch (e) {
@@ -1768,7 +1768,7 @@ const LobbyBackgroundMedia = {
   }
 };
 
-/* Menggambar Logo.png yang dipotong tepat pada area non-transparan (207, 82, 3417, 2008). */
+/* Menggambar logo.png yang dipotong tepat pada area non-transparan (207, 82, 3417, 2008). */
 function drawWniLogo(ctx, x, y, w, h) {
   ctx.save();
   const logo = SpriteBank.get('logo_wni');
@@ -1895,14 +1895,36 @@ function drawBackArrowButton(ctx, btn) {
   ctx.restore();
 }
 
-/* Kotak ikon Gear (⚙) di pojok kanan atas halaman Menu (visual saja untuk Revisi 1). */
-function drawGearBox(ctx, rect) {
+/* Kotak ikon Gear (⚙) interaktif di pojok kanan atas halaman Menu/Lobby. */
+function drawGearBox(ctx, rect, active = false) {
   const { x, y, width: w, height: h } = rect;
-  ctx.save();
-  ctx.fillStyle = REV1_THEME.PRIMARY;
-  ctx.fillRect(x, y, w, h);
+  const hover = !!rect.hover;
+  const scale = (hover || active) ? 1.045 : 1;
 
+  ctx.save();
   ctx.translate(x + w / 2, y + h / 2);
+  ctx.scale(scale, scale);
+
+  if (hover || active) {
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.30)';
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 3;
+  }
+  ctx.fillStyle = REV1_THEME.PRIMARY;
+  ctx.fillRect(-w / 2, -h / 2, w, h);
+  ctx.shadowColor = 'transparent';
+
+  if (hover) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.fillRect(-w / 2, -h / 2, w, h);
+  }
+  if (hover || active) {
+    ctx.strokeStyle = REV1_THEME.LIGHT;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(-w / 2 + 1, -h / 2 + 1, w - 2, h - 2);
+  }
+
+  ctx.rotate(active ? Math.PI / 8 : (hover ? Math.PI / 16 : 0));
   ctx.fillStyle = REV1_THEME.LIGHT;
   const teeth = 8;
   for (let i = 0; i < teeth; i++) {
@@ -1920,6 +1942,204 @@ function drawGearBox(ctx, rect) {
   ctx.beginPath();
   ctx.arc(0, 0, 6.2, 0, Math.PI * 2);
   ctx.fill();
+  ctx.restore();
+}
+
+/* Saklar toggle ON/OFF datar untuk panel Settings. */
+function drawSettingsToggle(ctx, btn, isOn) {
+  const { x, y, width: w, height: h } = btn;
+  const hover = !!btn.hover;
+  const r = h / 2;
+
+  ctx.save();
+  roundRectPath(ctx, x, y, w, h, r);
+  ctx.fillStyle = isOn ? REV1_THEME.JUMP_BAR : REV1_THEME.DISABLED_BTN;
+  ctx.fill();
+  if (hover) {
+    ctx.strokeStyle = REV1_THEME.DARK_TEXT;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+  }
+
+  const knobR = r - 4;
+  const knobX = isOn ? x + w - r : x + r;
+  ctx.beginPath();
+  ctx.arc(knobX, y + r, knobR, 0, Math.PI * 2);
+  ctx.fillStyle = REV1_THEME.LIGHT;
+  ctx.fill();
+
+  drawText(ctx, isOn ? 'ON' : 'OFF', isOn ? x + (w - h) * 0.5 + 4 : x + h + (w - h) * 0.5 - 4, y + r + 0.5, {
+    align: 'center',
+    size: 12,
+    weight: 800,
+    color: REV1_THEME.LIGHT,
+    font: REV1_THEME.FONT
+  });
+  ctx.restore();
+}
+
+/* Panel modal Settings di halaman Menu/Lobby (Audio, Debug, Control, About). */
+function drawSettingsModal(ctx, ui, state) {
+  const { panel, closeBtn, audioToggleBtn, audioSliderRect, debugToggleBtn, aboutBtn, dismissBtn } = ui;
+  const { muted, volume, debug, sliderHover, draggingVolume } = state;
+  const effVol = muted ? 0 : clamp(volume ?? 1, 0, 1);
+
+  ctx.save();
+  // Latar belakang gelap semi-transparan
+  ctx.fillStyle = 'rgba(22, 24, 33, 0.58)';
+  ctx.fillRect(0, 0, CONFIG.W, CONFIG.H);
+
+  // Bayangan & badan panel utama
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.42)';
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 8;
+  ctx.fillStyle = REV1_THEME.LIGHT;
+  ctx.fillRect(panel.x, panel.y, panel.width, panel.height);
+  ctx.restore();
+
+  // Header merah "Settings" + tombol tutup (×)
+  const headerH = 54;
+  ctx.fillStyle = REV1_THEME.PRIMARY;
+  ctx.fillRect(panel.x, panel.y, panel.width, headerH);
+  drawText(ctx, 'Settings', panel.x + 24, panel.y + headerH / 2 + 1, {
+    size: 26, weight: 800, color: REV1_THEME.LIGHT, font: REV1_THEME.FONT
+  });
+
+  // Tombol close × di kanan atas header
+  ctx.save();
+  if (closeBtn.hover) {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.fillRect(closeBtn.x, closeBtn.y, closeBtn.width, closeBtn.height);
+  }
+  const cx = closeBtn.x + closeBtn.width / 2;
+  const cy = closeBtn.y + closeBtn.height / 2;
+  const arm = 8;
+  ctx.strokeStyle = REV1_THEME.LIGHT;
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - arm, cy - arm);
+  ctx.lineTo(cx + arm, cy + arm);
+  ctx.moveTo(cx + arm, cy - arm);
+  ctx.lineTo(cx - arm, cy + arm);
+  ctx.stroke();
+  ctx.restore();
+
+  const innerX = panel.x + 24;
+  const innerW = panel.width - 48;
+
+  // 1. Baris pengaturan Audio (Slider Volume + Toggle ON/OFF)
+  const audioY = panel.y + 68;
+  const rowH = 54;
+  ctx.fillStyle = '#F1F5F9';
+  ctx.fillRect(innerX, audioY, innerW, rowH);
+  ctx.strokeStyle = '#E2E8F0';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(innerX + 0.5, audioY + 0.5, innerW - 1, rowH - 1);
+
+  drawText(ctx, 'Audio', innerX + 16, audioY + 19, {
+    size: 17, weight: 800, color: REV1_THEME.DARK_TEXT, font: REV1_THEME.FONT
+  });
+  const audioStatus = muted ? 'Nonaktif (Muted)' : `Aktif · ${Math.round(effVol * 100)}%`;
+  drawText(ctx, audioStatus, innerX + 16, audioY + 38, {
+    size: 11, weight: 600, color: muted ? '#94A3B8' : '#475569', font: REV1_THEME.FONT, maxWidth: 168
+  });
+
+  // Slider volume
+  const sl = audioSliderRect;
+  const trackH = 8;
+  const trackY = sl.y + (sl.height - trackH) / 2;
+  roundRectPath(ctx, sl.x, trackY, sl.width, trackH, trackH / 2);
+  ctx.fillStyle = '#CBD5E1';
+  ctx.fill();
+  const fillW = sl.width * effVol;
+  if (fillW > 0) {
+    roundRectPath(ctx, sl.x, trackY, Math.max(trackH, fillW), trackH, trackH / 2);
+    ctx.fillStyle = muted ? REV1_THEME.DISABLED_BTN : REV1_THEME.PRIMARY;
+    ctx.fill();
+  }
+  const knobX = sl.x + sl.width * effVol;
+  const knobY = sl.y + sl.height / 2;
+  ctx.beginPath();
+  ctx.arc(knobX, knobY, (sliderHover || draggingVolume) ? 9.5 : 8, 0, Math.PI * 2);
+  ctx.fillStyle = REV1_THEME.LIGHT;
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = muted ? '#94A3B8' : REV1_THEME.PRIMARY;
+  ctx.stroke();
+
+  drawSettingsToggle(ctx, audioToggleBtn, !muted);
+
+  // 2. Baris pengaturan Debug (Toggle visual debug overlay)
+  const debugY = audioY + rowH + 10;
+  ctx.fillStyle = '#F1F5F9';
+  ctx.fillRect(innerX, debugY, innerW, rowH);
+  ctx.strokeStyle = '#E2E8F0';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(innerX + 0.5, debugY + 0.5, innerW - 1, rowH - 1);
+
+  drawText(ctx, 'Debug', innerX + 16, debugY + 19, {
+    size: 17, weight: 800, color: REV1_THEME.DARK_TEXT, font: REV1_THEME.FONT
+  });
+  drawText(ctx, 'Tampilkan visual debug: hitbox, FPS & info (F1)', innerX + 16, debugY + 38, {
+    size: 11, weight: 600, color: '#475569', font: REV1_THEME.FONT, maxWidth: 368
+  });
+  drawSettingsToggle(ctx, debugToggleBtn, !!debug);
+
+  // 3. Kartu keterangan Control
+  const ctrlY = debugY + rowH + 10;
+  const ctrlH = 132;
+  ctx.fillStyle = '#F1F5F9';
+  ctx.fillRect(innerX, ctrlY, innerW, ctrlH);
+  ctx.strokeStyle = '#E2E8F0';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(innerX + 0.5, ctrlY + 0.5, innerW - 1, ctrlH - 1);
+
+  drawText(ctx, 'Control', innerX + 16, ctrlY + 19, {
+    size: 17, weight: 800, color: REV1_THEME.DARK_TEXT, font: REV1_THEME.FONT
+  });
+  ctx.strokeStyle = '#CBD5E1';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(innerX + 16, ctrlY + 33.5);
+  ctx.lineTo(innerX + innerW - 16, ctrlY + 33.5);
+  ctx.stroke();
+
+  const leftControls = [
+    ['Spasi / ↑ / W', 'Lompat'],
+    ['↓ / S', 'Menunduk / Turun'],
+    ['P / Esc', 'Jeda / Kembali']
+  ];
+  const rightControls = [
+    ['M', 'Mute / Unmute'],
+    ['F1', 'Visual Debug'],
+    ['Klik / Tap', 'Lompat & Quest']
+  ];
+
+  const drawControlCol = (items, colX, badgeW, descMaxW) => {
+    items.forEach(([keyLabel, desc], idx) => {
+      const ry = ctrlY + 51 + idx * 29;
+      roundRectPath(ctx, colX, ry - 10.5, badgeW, 21, 5);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      drawText(ctx, keyLabel, colX + badgeW / 2, ry + 0.5, {
+        align: 'center', size: 10.5, weight: 800, color: '#1E293B', font: REV1_THEME.FONT, maxWidth: badgeW - 8
+      });
+      drawText(ctx, desc, colX + badgeW + 9, ry + 0.5, {
+        size: 12, weight: 600, color: '#334155', font: REV1_THEME.FONT, maxWidth: descMaxW
+      });
+    });
+  };
+  drawControlCol(leftControls, innerX + 16, 98, 126);
+  drawControlCol(rightControls, innerX + 258, 86, 146);
+
+  // 4. Tombol About & Close
+  drawFlatMenuButton(ctx, aboutBtn);
+  drawFlatMenuButton(ctx, dismissBtn);
   ctx.restore();
 }
 
@@ -1977,6 +2197,20 @@ function drawGachaBannerButton(ctx, btn, t = 0) {
     drawSoftStar(ctx, 25 + i * 24, 118, 7.6, 3.8, starCol);
   }
 
+  // Pita ungu nama karakter di kanan bawah
+  ctx.fillStyle = REV1_THEME.RARITY.Epic;
+  ctx.fillRect(ribbonX, ribbonY, ribbonW, ribbonH);
+  drawText(ctx, 'Mas damkar', ribbonX + ribbonW / 2, ribbonY + ribbonH / 2 + 1, {
+    align: 'center', size: 19, weight: 800, color: REV1_THEME.LIGHT, font: REV1_THEME.FONT, maxWidth: ribbonW - 14
+  });
+
+  // Outline hover digambar sebelum potret agar tidak memotong/menutupi foto Mas Damkar
+  if (hover) {
+    ctx.strokeStyle = REV1_THEME.LIGHT;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(1, 1, w - 2, h - 2);
+  }
+
   // Potret Mas Damkar menonjol sedikit di atas batas atas kartu & terpotong rapi di atas pita ungu
   ctx.save();
   ctx.beginPath();
@@ -1992,19 +2226,6 @@ function drawGachaBannerButton(ctx, btn, t = 0) {
     });
   }
   ctx.restore();
-
-  // Pita ungu nama karakter di kanan bawah
-  ctx.fillStyle = REV1_THEME.RARITY.Epic;
-  ctx.fillRect(ribbonX, ribbonY, ribbonW, ribbonH);
-  drawText(ctx, 'Mas damkar', ribbonX + ribbonW / 2, ribbonY + ribbonH / 2 + 1, {
-    align: 'center', size: 19, weight: 800, color: REV1_THEME.LIGHT, font: REV1_THEME.FONT, maxWidth: ribbonW - 14
-  });
-
-  if (hover) {
-    ctx.strokeStyle = REV1_THEME.LIGHT;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(1, 1, w - 2, h - 2);
-  }
   ctx.restore();
 }
 

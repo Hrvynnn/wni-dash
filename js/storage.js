@@ -30,7 +30,8 @@ function defaultSaveData() {
     highScore: 0,
     questsCleared: 0,
     runs: 0,
-    muted: false
+    muted: false,
+    volume: 1
   };
 }
 
@@ -62,7 +63,9 @@ class StorageManager {
         highScore: num(parsed.highScore, 0),
         questsCleared: num(parsed.questsCleared, 0),
         runs: num(parsed.runs, 0),
-        muted: parsed.muted === true
+        muted: parsed.muted === true,
+        volume: (typeof parsed.volume === 'number' && Number.isFinite(parsed.volume))
+          ? clamp(parsed.volume, 0, 1) : 1
       };
     } catch (e) {
       this.data = base;           // data rusak -> mulai ulang dengan aman
@@ -117,4 +120,9 @@ class StorageManager {
   }
   addQuestCleared() { this.data.questsCleared += 1; this.save(); }
   setMuted(m) { this.data.muted = !!m; this.save(); }
+  setVolume(v) {
+    if (!Number.isFinite(v)) return;
+    this.data.volume = clamp(v, 0, 1);
+    this.save();
+  }
 }

@@ -2,8 +2,8 @@
 @font-face {
   font-family: "Montserrat";
   src:
-    url("../assets/Font/Montserrat-VariableFont_wght.ttf") format("truetype"),
-    url("../assets/Font/static/Montserrat-Regular.ttf") format("truetype");
+    url("../assets/font/montserrat-variablefont_wght.ttf") format("truetype"),
+    url("../assets/font/montserrat-regular.ttf") format("truetype");
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -11,7 +11,7 @@
 
 @font-face {
   font-family: "Montserrat";
-  src: url("../assets/Font/static/Montserrat-SemiBold.ttf") format("truetype");
+  src: url("../assets/font/montserrat-semibold.ttf") format("truetype");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
@@ -19,7 +19,7 @@
 
 @font-face {
   font-family: "Montserrat";
-  src: url("../assets/Font/static/Montserrat-Bold.ttf") format("truetype");
+  src: url("../assets/font/montserrat-bold.ttf") format("truetype");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -27,7 +27,7 @@
 
 @font-face {
   font-family: "Montserrat";
-  src: url("../assets/Font/static/Montserrat-ExtraBold.ttf") format("truetype");
+  src: url("../assets/font/montserrat-extrabold.ttf") format("truetype");
   font-weight: 800;
   font-style: normal;
   font-display: swap;
@@ -36,8 +36,8 @@
 @font-face {
   font-family: "Montserrat";
   src:
-    url("../assets/Font/Montserrat-Italic-VariableFont_wght.ttf") format("truetype"),
-    url("../assets/Font/static/Montserrat-Italic.ttf") format("truetype");
+    url("../assets/font/montserrat-italic-variablefont_wght.ttf") format("truetype"),
+    url("../assets/font/montserrat-italic.ttf") format("truetype");
   font-weight: 100 900;
   font-style: italic;
   font-display: swap;
@@ -45,7 +45,7 @@
 
 @font-face {
   font-family: "Montserrat";
-  src: url("../assets/Font/static/Montserrat-SemiBoldItalic.ttf") format("truetype");
+  src: url("../assets/font/montserrat-semibolditalic.ttf") format("truetype");
   font-weight: 600;
   font-style: italic;
   font-display: swap;
@@ -53,7 +53,7 @@
 
 @font-face {
   font-family: "Montserrat";
-  src: url("../assets/Font/static/Montserrat-BoldItalic.ttf") format("truetype");
+  src: url("../assets/font/montserrat-bolditalic.ttf") format("truetype");
   font-weight: 700;
   font-style: italic;
   font-display: swap;
@@ -61,7 +61,7 @@
 
 @font-face {
   font-family: "Montserrat";
-  src: url("../assets/Font/static/Montserrat-Black.ttf") format("truetype");
+  src: url("../assets/font/montserrat-black.ttf") format("truetype");
   font-weight: 900;
   font-style: normal;
   font-display: swap;

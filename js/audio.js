@@ -2,13 +2,18 @@
 'use strict';
 
 class SoundManager {
-  constructor(muted = false) {
+  constructor(muted = false, volume = 1) {
     this.ctx = null;
     this.master = null;
-    this.muted = muted;
+    this.muted = !!muted;
+    this.volume = Number.isFinite(volume) ? clamp(volume, 0, 1) : 1;
     this.musicOn = false;
     this.musicClock = 0;
     this.musicStep = 0;
+  }
+
+  getEffectiveGain() {
+    return this.muted ? 0 : 0.5 * this.volume;
   }
 
   /* AudioContext hanya boleh dibuat/dilanjutkan setelah gestur pengguna. */
@@ -20,7 +25,7 @@ class SoundManager {
         if (!AC) return;
         this.ctx = new AC();
         this.master = this.ctx.createGain();
-        this.master.gain.value = this.muted ? 0 : 0.5;
+        this.master.gain.value = this.getEffectiveGain();
         this.master.connect(this.ctx.destination);
       }
       if (this.ctx.state === 'suspended') this.ctx.resume();
@@ -28,8 +33,14 @@ class SoundManager {
   }
 
   setMuted(m) {
-    this.muted = m;
-    if (this.master) this.master.gain.value = m ? 0 : 0.5;
+    this.muted = !!m;
+    if (this.master) this.master.gain.value = this.getEffectiveGain();
+  }
+
+  setVolume(v) {
+    if (!Number.isFinite(v)) return;
+    this.volume = clamp(v, 0, 1);
+    if (this.master) this.master.gain.value = this.getEffectiveGain();
   }
 
   tone(freq, dur, type = 'sine', vol = 0.15, slideTo = null, delay = 0) {
